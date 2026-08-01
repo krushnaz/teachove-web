@@ -63,10 +63,11 @@ interface AuthContextType {
   classTeacher: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (phoneNo: string, password: string, role: string) => Promise<void>;
+  login: (phoneNo: string, password: string, role: string, studentId?: string) => Promise<any>;
   loginMasterAdmin: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => void;
+  switchAccount: (studentId: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -89,6 +90,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setSchoolDetails(null);
     setClassDetails(null);
     setClassTeacher(null);
+    localStorage.removeItem('auth_password');
   }, []);
 
   const redirectToLogin = useCallback((role?: string) => {
@@ -227,12 +229,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [user, isLoading, navigate]);
 
-  const login = async (phoneNo: string, password: string, role: string) => {
+  const login = async (phoneNo: string, password: string, role: string, studentId?: string) => {
     try {
       setIsLoading(true);
-      const response = await authService.login(phoneNo, password, role);
+      const response = await authService.login(phoneNo, password, role, studentId);
       
       if (response.success) {
+        if (response.isMultiple) {
+          return response;
+        }
         setUser(response.user);
         setSchoolDetails(response.schoolDetails || null);
         setClassDetails(response.classDetails || null);
@@ -240,6 +245,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         console.log('Login successful, user set:', response.user);
         console.log('School details:', response.schoolDetails);
         console.log('Class details:', response.classDetails);
+        return response;
       } else {
         // Throw error with the API response message
         throw new Error(response.message || 'Login failed');
@@ -298,6 +304,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const switchAccount = async (studentId: string) => {
+    try {
+      setIsLoading(true);
+      const storedPassword = localStorage.getItem('auth_password');
+      if (!storedPassword || !user || user.role !== 'student') {
+        throw new Error('Unable to switch account. Authentication context missing.');
+      }
+      
+      const response = await authService.login(user.phoneNo || '', storedPassword, 'student', studentId);
+      
+      if (response.success) {
+        setUser(response.user);
+        setSchoolDetails(response.schoolDetails || null);
+        setClassDetails(response.classDetails || null);
+        setClassTeacher(response.classTeacher || null);
+        console.log('Account switched successfully:', response.user);
+        return true;
+      } else {
+        throw new Error(response.message || 'Account switch failed');
+      }
+    } catch (error: any) {
+      console.error('Account switch error:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const value: AuthContextType = {
     user,
     schoolDetails,
@@ -309,6 +343,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     loginMasterAdmin,
     logout,
     checkAuth,
+    switchAccount,
   };
 
   return (

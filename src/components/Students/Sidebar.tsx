@@ -13,6 +13,7 @@ import {
   Megaphone,
   UserCircle,
   X,
+  Settings,
 } from 'lucide-react';
 
 interface StudentSidebarProps {
@@ -56,6 +57,7 @@ const StudentSidebar: React.FC<StudentSidebarProps> = ({ sidebarOpen, setSidebar
           { path: '/student-dashboard/fees', label: 'Fees', icon: Wallet },
           { path: '/student-dashboard/leaves', label: 'Leaves', icon: ClipboardList },
           { path: '/student-dashboard/profile', label: 'Your Profile', icon: UserCircle },
+          { path: '/student-dashboard/settings', label: 'Settings', icon: Settings },
         ],
       },
     ],

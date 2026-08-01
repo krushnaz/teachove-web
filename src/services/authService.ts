@@ -204,6 +204,7 @@ class AuthService {
     this.removeSchoolDetails();
     this.removeClassDetails();
     this.removeClassTeacher();
+    localStorage.removeItem('auth_password');
   }
 
   // Generic API request method
@@ -227,16 +228,20 @@ class AuthService {
   }
 
   // Login method
-  async login(phoneNo: string, password: string, role: string): Promise<ExtendedLoginResponse> {
+  async login(phoneNo: string, password: string, role: string, studentId?: string): Promise<any> {
     try {
-      const credentials = {
+      const credentials: any = {
         phoneNo,
         password,
         role,
         sessionMeta: getSessionMeta(),
       };
 
-      const response = await this.makeRequest<ExtendedLoginResponse>(
+      if (studentId) {
+        credentials.studentId = studentId;
+      }
+
+      const response = await this.makeRequest<any>(
         '/auth/login',
         {
           method: 'POST',
@@ -250,6 +255,11 @@ class AuthService {
         const error: any = new Error(response.message || 'Login failed');
         error.response = response;
         throw error;
+      }
+
+      // If multiple accounts match, return the response immediately without session caching
+      if (response.isMultiple) {
+        return response;
       }
 
       // Store user data only on successful login

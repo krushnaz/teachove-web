@@ -31,9 +31,10 @@ const LoginPage: React.FC = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [multipleAccounts, setMultipleAccounts] = useState<any[] | null>(null);
   const [error, setError] = useState('');
   const [showCreateAccountDialog, setShowCreateAccountDialog] = useState(false);
-  
+
   const { isDarkMode, toggleDarkMode } = useDarkMode();
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
@@ -52,7 +53,23 @@ const LoginPage: React.FC = () => {
     setIsLoading(true);
     setError('');
     try {
-      await login(formData.phoneNo, formData.password, formData.role);
+      const res = await login(formData.phoneNo, formData.password, formData.role);
+      if (res && res.isMultiple) {
+        setMultipleAccounts(res.accounts);
+      }
+    } catch (error: any) {
+      setError(error.message || 'Login failed. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSelectAccount = async (studentId: string) => {
+    setIsLoading(true);
+    setError('');
+    try {
+      await login(formData.phoneNo, formData.password, 'student', studentId);
+      setMultipleAccounts(null);
     } catch (error: any) {
       setError(error.message || 'Login failed. Please try again.');
     } finally {
@@ -507,6 +524,99 @@ const LoginPage: React.FC = () => {
                   Close
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {multipleAccounts && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200">
+          <div className={`relative w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-2xl transition-all duration-300 transform 
+            rounded-t-3xl sm:rounded-2xl translate-y-0 mb-0 animate-in slide-in-from-bottom-8 sm:slide-in-from-bottom-0 sm:zoom-in-95
+            ${isDarkMode ? 'bg-slate-900 border-t sm:border border-slate-800' : 'bg-white border-t sm:border border-slate-200'}
+          `}>
+            {/* Grab handle for bottom sheet on mobile */}
+            <div className="w-full flex justify-center pt-3 pb-1 sm:hidden">
+              <div className={`w-12 h-1.5 rounded-full ${isDarkMode ? 'bg-slate-700' : 'bg-slate-300'}`}></div>
+            </div>
+
+            {/* Close Button */}
+            <button
+              onClick={() => setMultipleAccounts(null)}
+              className={`absolute top-4 sm:top-6 right-4 sm:right-6 z-10 p-2 rounded-full transition-colors ${
+                isDarkMode 
+                  ? 'bg-slate-800/50 text-slate-400 hover:text-white hover:bg-slate-800' 
+                  : 'bg-slate-100/50 text-slate-500 hover:text-slate-900 hover:bg-slate-200'
+              }`}
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Header */}
+            <div className={`px-6 sm:px-8 py-6 sm:py-8 border-b ${
+              isDarkMode ? 'border-slate-800 bg-slate-900/50' : 'border-slate-100 bg-slate-50/50'
+            }`}>
+              <h2 className={`text-2xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                Select Student Profile
+              </h2>
+              <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                Choose which student account you'd like to access.
+              </p>
+            </div>
+
+            {/* Accounts List */}
+            <div className="p-6 sm:p-8 space-y-4">
+              {multipleAccounts.map((account) => (
+                <button
+                  key={account.studentId}
+                  onClick={() => handleSelectAccount(account.studentId)}
+                  className={`w-full text-left flex items-center gap-4 p-4 rounded-2xl border transition-all duration-200 group hover:-translate-y-0.5 hover:shadow-md
+                    ${isDarkMode 
+                      ? 'bg-slate-800/40 border-slate-700/50 hover:border-indigo-500/50 hover:bg-slate-800' 
+                      : 'bg-white border-slate-200 hover:border-indigo-200 hover:bg-slate-50'}`}
+                >
+                  {/* Profile Pic or Initials */}
+                  <div className="flex-shrink-0">
+                    {account.profilePic ? (
+                      <img 
+                        src={account.profilePic} 
+                        alt={account.studentName} 
+                        className="w-14 h-14 rounded-full object-cover border-2 border-indigo-500/20 group-hover:border-indigo-500 transition-colors"
+                      />
+                    ) : (
+                      <div className={`w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl transition-all duration-200 border-2 border-transparent group-hover:border-indigo-500/30
+                        ${isDarkMode 
+                          ? 'bg-indigo-950/40 text-indigo-400 text-indigo-300' 
+                          : 'bg-indigo-50 text-indigo-700'}`}>
+                        {account.studentName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Student Details */}
+                  <div className="flex-1 min-w-0">
+                    <h3 className={`text-base font-bold truncate group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                      {account.studentName}
+                    </h3>
+                    <div className={`text-xs mt-1 space-y-0.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                      <p className="font-semibold">
+                        Class {account.className || '-'} {account.section ? `| Div: ${account.section}` : ''}
+                      </p>
+                      {account.rollNo && (
+                        <p>Roll No: {account.rollNo}</p>
+                      )}
+                      <p className="opacity-75 italic text-[11px] truncate">
+                        {account.schoolName}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Arrow Indicator */}
+                  <div className={`p-2 rounded-full transition-colors ${isDarkMode ? 'bg-slate-800 group-hover:bg-indigo-500/10 text-slate-500 group-hover:text-indigo-400' : 'bg-slate-50 group-hover:bg-indigo-50 text-slate-400 group-hover:text-indigo-600'}`}>
+                    <ChevronRight className="w-4 h-4" />
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </div>

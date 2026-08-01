@@ -463,6 +463,19 @@ class StudentService {
       throw new Error(error.response?.data?.message || 'Failed to update profile');
     }
   }
+
+  /**
+   * Get sibling student accounts by phone/email
+   */
+  async getSiblings(phoneNoOrEmail: string): Promise<any[]> {
+    try {
+      const response = await apiHelper.get(`/students/siblings/${phoneNoOrEmail}`);
+      return response;
+    } catch (error: any) {
+      console.error('Error fetching sibling accounts:', error);
+      throw new Error(error.response?.data?.message || 'Failed to fetch sibling accounts');
+    }
+  }
 }
 
 export const studentService = new StudentService();
